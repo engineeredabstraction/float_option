@@ -9,7 +9,8 @@ type t = float
 let none = Float.nan
 
 let some x =
-  assert (not (Float.is_nan x));
+  if Float.is_nan x
+  then invalid_arg "Float_option.some: NaN cannot be represented as Some";
   x
 
 let of_option = function
@@ -73,7 +74,11 @@ let sexp_of_t (t : t) =
 let t_of_sexp (s : Sexp.t) =
   match s with
   | Atom "None" -> none
-  | _ -> some ([%of_sexp: float] s)
+  | _ ->
+    let f = [%of_sexp: float] s in
+    if Float.is_nan f
+    then Sexp_conv.of_sexp_error "Float_option.t_of_sexp: NaN is not a valid Some value" s
+    else some f
 
 module Array = struct
   module A = Stdlib.Float.ArrayLabels
